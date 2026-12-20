@@ -67,5 +67,6 @@ node pack.mjs
 项目原创代码采用 [MIT 许可证](LICENSE)，允许使用、修改、分发和商用。分发软件副本或其实质性部分时，请保留版权声明及许可声明。第三方组件和素材沿用各自的许可。
 
 - [Three.js r160 许可](assets/THREE-LICENSE.txt)
+- GitHub 仓库图标来自 [Octicons](https://github.com/primer/octicons)，采用 [MIT 许可](assets/OCTICONS-LICENSE.txt)。
 - 字体子集来自 [Noto Serif SC](assets/OFL-NotoSerifSC.txt) 和 [Cormorant Garamond](assets/OFL-Cormorant.txt)。
 - 管弦乐单音来自 VSCO 2 Community Edition，采用 CC0 1.0，详见[采样清单](SAMPLES.md)。

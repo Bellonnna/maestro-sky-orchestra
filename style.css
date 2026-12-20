@@ -25,19 +25,22 @@ body{margin:0;background:#e2edfa;color:var(--ink);font:300 15px/1.5 var(--sans),
 [data-sky="2"] nav,#theatre[data-sky="2"] .phrase{ text-shadow:0 1px 7px #121e3844 }
 [data-sky="2"] h1 i{filter:brightness(1.65)}
 svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:inherit;color:inherit;letter-spacing:.09em;cursor:pointer;border:none;background:none;height:44px;padding:0 12px;transition:color .25s,box-shadow .3s,transform .28s;-webkit-tap-highlight-color:transparent;white-space:nowrap}
-button::after{content:"";position:absolute;pointer-events:none;bottom:2px;width:80%;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent);transform:scaleX(0);opacity:0;transition:transform .32s,opacity .3s}
+button,nav a{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;font:inherit;color:inherit;letter-spacing:.09em;cursor:pointer;border:none;background:none;height:44px;padding:0 12px;transition:color .25s,box-shadow .3s,transform .28s;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+button::after,nav a::after{content:"";position:absolute;pointer-events:none;bottom:2px;width:80%;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent);transform:scaleX(0);opacity:0;transition:transform .32s,opacity .3s}
 button:is(:hover,:focus-visible,[aria-expanded=true])::after{transform:scaleX(1);opacity:.72}
-button:hover,button[aria-expanded=true]{color:var(--hover);transform:translateY(-1px)}
-button:active{transform:scale(.96)}
+button:hover,nav a:hover,button[aria-expanded=true]{color:var(--hover);transform:translateY(-1px)}
+button:active,nav a:active{transform:scale(.96)}
 footer{--hover:#855f28;--accent:#91632d}
 #changeStyle:focus-visible,#guide:focus-visible{outline-offset:0}
-button:focus-visible{outline:1px solid var(--accent);outline-offset:3px;border-radius:5px}
+button:focus-visible,nav a:focus-visible{outline:1px solid var(--accent);outline-offset:3px;border-radius:5px}
 button svg{stroke-width:1.5}
-button.round{border-radius:50%}
-button.round::after{bottom:3px;inset:3px;width:auto;height:auto;background:none;transform:scale(.86);border-radius:50%;border:1px solid currentColor}
-button.round:is(:hover,:focus-visible,[aria-expanded=true])::after{transform:scale(1);opacity:.36}
-button.round{width:44px;padding:0}
+.round{border-radius:50%;width:44px;padding:0}
+.round::after{bottom:3px;inset:3px;width:auto;height:auto;background:none;transform:scale(.86);border-radius:50%;border:1px solid currentColor}
+.round:is(:hover,:focus-visible,[aria-expanded=true])::after{transform:scale(1);opacity:.36}
+#github{text-decoration:none}
+#github svg{width:16px;height:16px;stroke:none;fill:#111;opacity:.72;transition:fill .65s,opacity .25s}
+:is([data-sky="2"],[data-winter]) #github svg{fill:white;opacity:.86}
+#github:is(:hover,:focus-visible) svg{opacity:1}
 header,footer{position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 button,nav,.popover{pointer-events:auto}
 header{top:max(env(safe-area-inset-top),3.7vh);z-index:2}
@@ -75,16 +78,6 @@ dialog{max-height:90dvh;overscroll-behavior:contain}
 @media(max-width:830px),(max-height:575px){
   #changeStyle{height:37px;padding:0 10px;gap:5px;font-size:13px}
   #styles{right:-72px;top:47px}
-}
-@media(max-width:490px){
-  #changeStyle svg:first-child{display:none}
-  header .logo{font-size:20px;gap:6px;letter-spacing:.12em}
-  header .logo img{width:32px}
-}
-@media(max-width:371px){
-  header .logo img{display:none}
-  #changeStyle{padding:0 8px}
-  header nav{gap:4px}
 }
 .popover{right:-42px;gap:8px;padding:8px 15px 8px 6px;border-radius:26px;font-family:system-ui,sans-serif}
 @media(prefers-reduced-motion:no-preference){
@@ -292,7 +285,7 @@ kbd:first-child{margin-left:0}
   .sound::before{display:none}
   #version{height:38px;padding:0 6px}
   #guide::before{left:-4px}
-  nav button.round,#guide{height:38px;width:38px;padding:0}
+  nav .round,#guide{height:38px;width:38px;padding:0}
   #guide span,.shortcuts{display:none}
   .intro{top:14%}
   h1{font-size:clamp(31px,7.7vw,50px);gap:14px}
@@ -339,7 +332,7 @@ kbd:first-child{margin-left:0}
   .logo{font-size:26px}
   .logo img{width:30px}
   #guide span,.beats,.meters svg,.dynamic small{display:none}
-  nav button.round,#guide{width:35px;height:35px;padding:0}
+  nav .round,#guide{width:35px;height:35px;padding:0}
   .intro{top:6%}
   h1{font-size:28px}
   .intro p{font-size:12px;margin:4px 0}
@@ -375,9 +368,12 @@ kbd:first-child{margin-left:0}
   [data-winter] h1{font-size:clamp(30px,7.5vw,48px)}
   #styles{right:auto;left:50%;transform:translateX(-50%)}
 }
-@media(max-width:490px){
+@media(max-width:600px){
   header .logo{font-size:20px;gap:6px;letter-spacing:.12em}
   header .logo img{width:29px}
+}
+@media(max-width:510px){
+  #changeStyle svg:first-child{display:none}
   nav{gap:1px;font-size:14px}
   #styles{position:fixed;top:calc(64px + env(safe-area-inset-top));left:auto;right:var(--pad);transform:none}
   #guide::before{display:none}
@@ -386,11 +382,18 @@ kbd:first-child{margin-left:0}
   [data-winter] .intro{top:max(11%,69px)}
   [data-winter] .intro p{font-size:14px}
 }
+@media(max-width:450px){
+  header .logo{font-size:17px;letter-spacing:.09em}
+  header .logo img{display:none}
+  #changeStyle{padding:0 5px;letter-spacing:.03em}
+  nav .round,#guide{width:35px}
+}
 @media(max-width:370px){
   #changeStyle{letter-spacing:0;padding:0 4px}
   #replay{margin-right:0;padding:0 10px}
-  .logo{letter-spacing:-.06em}
-  nav button.round,#guide{width:34px}
+  header .logo{font-size:0;letter-spacing:0}
+  header .logo img{display:block;width:34px}
+  nav .round,#guide{width:34px}
 }
 @media(max-height:620px){
   [data-winter][data-mode=idle] .edition{display:none}

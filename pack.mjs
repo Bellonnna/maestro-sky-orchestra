@@ -13,7 +13,7 @@ let html = read('index.html')
   .replace(/\s*<script defer src="([^"]+)"><\/script>/g,(_,src)=>{
     scripts.push('<script>\n'+read(src).replace(/<\/script/gi,'<\\/script')+'\n</script>');return '';
   });
-const licenses=['LICENSE','assets/THREE-LICENSE.txt','assets/OFL-Cormorant.txt','assets/OFL-NotoSerifSC.txt','SAMPLES.md'];
+const licenses=['LICENSE','assets/THREE-LICENSE.txt','assets/OCTICONS-LICENSE.txt','assets/OFL-Cormorant.txt','assets/OFL-NotoSerifSC.txt','SAMPLES.md'];
 html=html.replace('</body>',()=>scripts.join('\n')+'\n</body>');
 html+='\n<!--\n'+licenses.map(read).join('\n').replaceAll('--','- -')+'\n-->\n';
 writeFileSync('Maestro.html',html);
