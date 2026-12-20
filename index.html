@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9f2fc">
+  <title>Maestro · 指尖交响乐</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="samples.js"></script>
+  <script defer src="orchestra.js"></script>
+  <script defer src="composer.js"></script>
+  <script defer src="three.min.js"></script>
+  <script defer src="strings.js"></script>
+  <script defer src="winds.js"></script>
+  <script defer src="harp.js"></script>
+  <script defer src="sky.js"></script>
+  <script defer src="chamber.js"></script>
+  <script defer src="ornament.js"></script>
+  <script defer src="winter.js"></script>
+  <script defer src="stage.js"></script>
+  <script defer src="lights.js"></script>
+  <script defer src="prelude.js"></script>
+  <script defer src="rehearsal.js"></script>
+  <script defer src="suggestions.js"></script>
+  <script defer src="finale.js"></script>
+  <script defer src="curtain.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7.5 3 2 5v14q5.5-2 10 1 4.5-3 10-1V5q-5.5-2-10 1v14"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.9Q5 2 7.6 3.5l12 7q2.5 1.5 0 3l-12 7Q5 22 5 19Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.2" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="change" viewBox="0 0 24 24"><path d="M10 17V5l5-1M10 8l5-1M19 3v17m-3-4 3 4 3-4M16 7l3-4 3 4"/><ellipse cx="6.4" cy="17.7" rx="3.65" ry="2.65" transform="rotate(-22 6.4 17.7)"/></symbol>
+    <linearGradient id="filigree"><stop stop-color="#cb9d50" stop-opacity="0"/><stop offset="1" stop-color="#b48339"/></linearGradient>
+    <symbol id="wing" viewBox="0 0 84 16"><path fill="url(#filigree)" d="M0 7.9L72 7.35V8.65L0 8.1Z"/><path d="M84 8Q76 8 75 1Q74 8 66 8Q74 8 75 15Q76 8 84 8M56 8l4-2.9 4 2.9-4 2.9Z"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .8 6M4 5v5h5"/></symbol>
+    <symbol id="metro" viewBox="0 0 24 24"><path d="m6 14 3-11h4l1.8 6M16 13l2 8H4l1-4h10M10 17 21 3M16 5l4 3"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><path d="M8 2v8a4 4 0 0 0 8 0V2m-4 12v5"/><circle cx="12" cy="20.5" r="1.3"/></symbol>
+  </svg>
+  <main id="theatre" data-mode="idle">
+    <div id="stage" aria-label="指挥台，点击或触摸开始演奏">
+      <canvas id="hall" aria-label="云端指挥台前，悬空的弦乐、竖琴、管乐和定音鼓围成半圆"></canvas>
+      <div class="fade"></div>
+      <div class="veil" aria-hidden="true"></div>
+      <canvas id="gesture" aria-hidden="true"></canvas>
+    </div>
+    <header>
+      <div class="logo"><img alt="" src="assets/mark.svg">Maestro</div>
+      <nav aria-label="演奏工具">
+        <div class="movement">
+          <button id="changeStyle" aria-expanded="false" aria-label="选择乐章">
+            <svg viewBox="0 0 24 24"><path d="M8 17V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+            <span>晨光</span><svg class="caret" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg>
+          </button>
+          <div id="styles" hidden>
+            <div class="suite"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4m10 0-1 4 4 1M4 13l4 1-1 4m10 0-1-4 4-1"/></svg>圣诞特典</div>
+            <button data-style="3" aria-pressed="false"><b>铃儿响叮当</b><small>欢快 · 4/4</small></button>
+            <button data-style="4" aria-pressed="false"><b>平安夜</b><small>轻柔 · 6/8</small></button>
+            <div class="suite">云端即兴</div>
+            <button data-style="0" aria-pressed="true"><b>晨光</b><small>交响曲 · 4/4</small></button>
+            <button data-style="1" aria-pressed="false"><b>流金</b><small>圆舞曲 · 3/4</small></button>
+            <button data-style="2" aria-pressed="false"><b>月影</b><small>夜曲 · 4/4</small></button>
+          </div>
+        </div>
+        <button id="guide" aria-label="指挥指南"><svg><use href="#book"/></svg><span>指挥指南</span></button>
+        <div class="sound">
+          <button class="round" id="volume" aria-label="音量" aria-expanded="false"><svg><use href="#sound"/></svg></button>
+          <div class="popover" hidden>
+            <button id="mute" aria-label="静音"><svg><use href="#sound"/></svg></button>
+            <input id="gain" aria-label="音量大小" type="range" min="0" max="100" value="85">
+            <output for="gain">85</output>
+          </div>
+        </div>
+        <button class="round" id="full" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
+      </nav>
+    </header>
+    <div class="intro">
+      <div class="eyebrow" aria-hidden="true"><i></i><span>FINE</span><i></i></div>
+      <div class="edition">Christmas Concert</div>
+      <h1><i></i><span>指尖交响乐</span><i></i></h1>
+      <p></p>
+      <div class="credits" aria-hidden="true"></div>
+    </div>
+    <div id="live">
+      <canvas id="score"></canvas>
+      <div class="phrase"><span id="bar"></span><b></b><span id="lead"></span><b></b><span id="chord"></span></div>
+      <div id="suggestion" role="status" aria-live="polite"></div>
+    </div>
+    <div id="notice" role="status"></div>
+    <div id="cutoff" role="status" hidden></div>
+    <div id="coach" hidden>
+      <div class="progress">
+        <span id="stepCount"></span>
+        <div id="pulse"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="cue" aria-live="polite" aria-atomic="true">
+        <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="coachTitle"></span></strong>
+        <p id="coachText"></p>
+      </div>
+    </div>
+    <div class="coach-actions">
+      <button id="retry">再听</button>
+      <span class="dot" aria-hidden="true"></span>
+      <button id="skip">跳过</button>
+    </div>
+    <footer>
+      <section class="meters" aria-label="节奏与调性">
+        <div title="每分钟拍数"><svg><use href="#metro"/></svg><strong id="bpm">84</strong><small>BPM</small></div>
+        <span class="separator"></span>
+        <div title="当前调性"><svg><use href="#key"/></svg><strong id="tonic">D</strong><small id="mode">大调</small></div>
+        <span class="separator"></span>
+        <div title="四四拍"><strong>4/4</strong><div class="beats"><i></i><i></i><i></i><i></i></div></div>
+      </section>
+      <div class="transport">
+        <svg class="finial" aria-hidden="true" viewBox="0 0 84 16"><use href="#wing"/></svg>
+        <button id="start"><svg><use href="#play"/></svg><span>开始指挥</span></button>
+        <button id="reset" class="round" aria-label="重新开始" title="重新开始"><svg><use href="#again"/></svg></button>
+        <svg class="finial" aria-hidden="true" viewBox="0 0 84 16"><use href="#wing"/></svg>
+      </div>
+      <section class="dynamics" aria-label="力度与转调">
+        <div class="dynamic"><small>力度</small><em id="level">mp</em><div id="bars"></div></div>
+        <span class="separator"></span>
+        <button id="modulate" title="在乐句交接时转调 (M)"><svg><use href="#change"/></svg><span>转调</span></button>
+      </section>
+    </footer>
+    <dialog aria-labelledby="help-title">
+      <button id="closeGuide" aria-label="关闭指南"><svg><use href="#close"/></svg></button>
+      <h2 id="help-title">指挥指南</h2>
+      <p>先看金星随音乐示范，再用鼠标或单指接奏。每段都有两小节留给你，来不及就再听一轮。合奏收尾后，乐团会接着演奏你选的曲目。</p>
+      <button id="replay"><svg><use href="#again"/></svg><span>跟奏序曲</span></button>
+      <button id="version" aria-pressed="false" title="切换停手延音 (V)">停手延音<span>关</span></button>
+      <button id="hints" aria-pressed="true">乐句提示<span>开</span></button>
+      <p>从轻柔的序幕开始，连续几小节放宽挥拍，听低弦和圆号蓄势。进入「暗涌」后，用一记有力的 U 形带出合奏高潮，或收小动作，让旋律落回独奏。余韵里再次起拍，就能展开新一段。</p>
+      <dl>
+        <dt><svg viewBox="0 0 40 32"><circle cx="20" cy="8" r="6"/><path d="M20 8v21m-7-7 7 7 7-7"/></svg>指挥收尾</dt>
+        <dd>自由演奏时，按住舞台上半部的空白处，等金圈合拢再向下挥。提前松手可取消。乐团会在下一小节进入尾声。也可以按 E 键收尾。</dd>
+        <dt><svg viewBox="0 0 40 32"><path d="M3 5C13 33 27 33 37 5m-8 4 8-4 1 8"/></svg>画 U 形</dt>
+        <dd>往返挥动，在弧底打出重拍。挥得越快，乐团跟得越快。</dd>
+        <dt><svg viewBox="0 0 40 32"><path d="M5 16h30m-6-6 6 6-6 6m-18 0-6-6 6-6"/></svg>左右移动</dt>
+        <dd>向左让弦乐领奏，向右让管乐接过旋律。抬高手势，音区也会升高。</dd>
+        <dt><svg viewBox="0 0 40 32"><path d="M35 6 5 16l30 10"/></svg>放大动作</dt>
+        <dd>幅度越大，合奏越饱满。收小动作或停手，乐团会渐渐轻下来。</dd>
+        <dt><svg><use href="#change"/></svg>转调</dt>
+        <dd>连续有力地挥动，或点击「转调」。乐团会在乐句交接时换到新调。</dd>
+        <dt><svg viewBox="0 0 40 32"><circle cx="20" cy="16" r="12"/><path d="M17 16h6m-3-3v6"/></svg>点选乐器</dt>
+        <dd>点击弦乐或管乐，邀请它领奏约两小节。按住竖琴滑动拨弦，点鼓面打拍子。</dd>
+        <dt><svg viewBox="0 0 40 32"><path d="M32 14a12 12 0 1 1-5-8m-6 1 6-1-1-5"/></svg>画一个圈</dt>
+        <dd>在空中画圈，用竖琴琶音装饰乐句。顺时针上行，逆时针下行。</dd>
+        <dt><svg viewBox="0 0 40 32"><path d="M4 22q8-16 16 0t16 0M6 8h4m8 0h4m8 0h4"/></svg>停手延音</dt>
+        <dd>开启后，挥出第一拍才起奏。流畅挥动是连奏，短暂停顿是断奏。停住约一拍可延长和弦，再挥就继续。练习期间暂不延音。</dd>
+        <dt><svg><use href="#book"/></svg>切换乐章</dt>
+        <dd>点右上角曲名，下个小节换曲。圣诞特典保留熟悉的旋律，配器随你而变。《平安夜》每小节挥两大拍。</dd>
+      </dl>
+      <p class="shortcuts"><kbd>空格</kbd> 暂停 / 继续 <kbd>M</kbd> 转调 <kbd>F</kbd> 全屏 <kbd>V</kbd> 延音</p>
+    </dialog>
+  </main>
+</body>
+</html>

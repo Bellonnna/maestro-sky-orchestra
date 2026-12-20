@@ -1,0 +1,19 @@
+# Local hosting checkout and deployment archives
+/sites/
+/.openai/
+*.tar
+*.tar.gz
+*.zip
+
+# Generated standalone build and local design studies
+/Maestro.html
+/preview/
+/preview.mp3
+/assets/sky.png
+
+# Local environment
+.DS_Store
+.env
+.env.*
+node_modules/
+*.log
