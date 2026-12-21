@@ -136,6 +136,13 @@
         seat.pan.value = pan;
         channel.connect(seat).connect(this.tone);
       }
+      // Separate the answering violins slightly in the stereo field.
+      this.desks=[this.channels.violin,...[-.24,-.04].map(pan=>{
+        const seat=ctx.createStereoPanner(),channel=ctx.createGain();
+        seat.pan.value=pan;channel.gain.value=parts.violin[0];
+        channel.connect(seat).connect(this.tone);
+        return channel;
+      })];
     }
 
     load() {
@@ -216,9 +223,9 @@
       }
       const synth = !src.buffer;
       const attack = Math.min(d * .32, short ? .005 : parts[name][2]);
-      const release = short ? .13 : parts[name][3];
+      const release = meta.damped ? .09 : short ? .13 : parts[name][3];
       const level = clamp(velocity) * (synth ? .31 : 1);
-      const end = t + (struck(name) ? Math.min(1.1, d + .15) : d);
+      const end = t + (struck(name) && !meta.damped ? Math.min(1.1, d + .15) : d);
       const env = ctx.createGain();
       const gain = env.gain;
       gain.setValueAtTime(0, t);
@@ -230,7 +237,8 @@
       }
       gain.exponentialRampToValueAtTime(.00001, end + release);
       const gate = ctx.createGain();
-      src.connect(env).connect(gate).connect(this.channels[name]);
+      const channel=name==='violin'&&meta.desk!=null?this.desks[meta.desk]:this.channels[name];
+      src.connect(env).connect(gate).connect(channel);
       const voice = {src, gate, at: t};
       src.onended = () => {
         this.voices.delete(voice);

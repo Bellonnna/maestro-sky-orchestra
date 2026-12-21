@@ -11,20 +11,32 @@
     return 'CDEFGAB'[letter]+(alter<0?'♭':'♯').repeat(Math.abs(alter));
   };
 
-  window.scoreFinale=(orchestra,{at,key,tempo,style,beats,energy,lead,voice,ch})=>{
-    const waltz=style===1, bells=style===3, cradle=style===4;
-    const quiet=style===2||cradle;
+  // The first two entries of the Canon, in counterpoint over the ground.
+  // Semitones relative to the tonic keep the contour intact across keys.
+  const ground=[0,-5,-3,-8,-7,-12,-7,-5];
+  const subject=[4,2,0,-1,-3,-5,-3,-1];
+  const answer=[0,-1,-3,-5,-7,-8,-7,-10];
+
+  window.scoreFinale=(orchestra,{at,key,tempo,style,beats,energy,lead,voice,ch,canonOffset=0})=>{
+    const waltz=style===1, bells=style===3, cradle=style===4, canon=style===5;
+    const quiet=style===2||cradle||canon;
     const root=key.pc, third=key.dark?3:4, sixth=key.dark?8:9;
     const tonic=spelling(root,key.index)+(key.dark?'m':'');
     const sub=spelling(root+5,key.index+3)+(key.dark?'m':'');
     const dominant=spelling(root+7,key.index+4);
+    const cycle=canon&&[tonic,dominant,spelling(root+9,key.index+5)+'m',
+      spelling(root+4,key.index+2)+'m',sub,tonic,sub,dominant];
     const weight=(quiet?.77:.94)+.13*clamp(energy,0,1);
 
     // Keep the first beat at exactly the outgoing tempo. Broaden the last
     // few beats with a cubic ritardando and a little extra space before I.
     const pulse=60/tempo;
     const barLength=beats*pulse;
-    const bars=Math.max(clamp(Math.round(6.7/barLength),2,4),Math.ceil(4/barLength));
+    // At a mid-cycle cutoff complete IV–I–IV–V before returning home.
+    // Give a short fragment another full cycle to make room for the ritardando.
+    const remaining=2-canonOffset;
+    const bars=canon ? remaining+(remaining*barLength<3.5?2:0)
+      : Math.max(clamp(Math.round(6.7/barLength),2,4),Math.ceil(4/barLength));
     const count=bars*beats;
     const stretch=Array.from({length:count},(_,i)=>.64*(i/(count-1))**3+(i===count-1?.21:0));
     const scale=clamp((10.62-count*pulse)/(pulse*stretch.reduce((a,b)=>a+b)),0,1);
@@ -41,7 +53,7 @@
     const opening=lead in registers?lead:'violin';
     const centre=registers[opening];
     const firstTonic=near(root,clamp(voice.lead-third,centre-2,centre+2));
-    const top=near(root,67);
+    const top=near(root,canon?73:67);
     const upward=voice.lead<=firstTonic+third||ch.degree===4;
     const leading=near(root,clamp(voice.viola,57,62));
     const inner=near(root+third,clamp(voice.horn,53,59));
@@ -62,7 +74,10 @@
       const bar=Math.floor(i/beats),beat=i%beats,remain=bars-bar;
       const final=i===count,cadence=remain===1,V=i>=dominantAt&&!final;
       const IV=remain===2&&bar>0&&!bells;
-      const chord=final?tonic:V?dominant+'7':cadence?tonic+'/'+dominant:IV?sub:tonic;
+      const pos=(i+canonOffset*beats)%8;
+      const chord=final?tonic:
+        canon?cycle[pos]+(i===count-1?'7':''):
+        V?dominant+'7':cadence?tonic+'/'+dominant:IV?sub:tonic;
       const player=bar===0?opening:'violin';
       const t=times[i],d=final?hold:times[i+1]-t;
       const sectionEnd=cadence&&!V?dominantAt:(bar+1)*beats;
@@ -93,13 +108,33 @@
           line(top,hold,0,.72);
           note('bass',bass,hold-.12,.61,.009);
           note('cello',fifth,hold-.32,.51,.006);
-          note('viola',leading,hold-.45,.44,.012);
+          note('viola',canon?near(root,65)-8:leading,hold-.45,.44,.012);
           note('horn',inner,hold-.75,.52,.014);
-          note('clarinet',near(root+third,62),hold-.52,.32,.018);
-          note('flute',top+12,hold-1.05,quiet?.21:.32,.021);
+          note('clarinet',near(canon?root:root+third,62),hold-.52,.32,.018);
+          note('flute',canon?near(root+7,77):top+12,hold-1.05,quiet?.21:.32,.021);
           if(!quiet)note('timpani',near(root,41),1.17,.53);
           roll(home,quiet?.84:.55,.56);
           if(bells||cradle)note('glock',near(root,84),1.06,bells?.47:.31,.018);
+          return;
+        }
+        if(canon){
+          // Let the selected desk carry its own register of the trio before
+          // returning to three bowed lines. The final leading tone rises to I.
+          const upper=player==='flute'?player:'violin';
+          const middle=player==='clarinet'||player==='horn'?player:'viola';
+          const lower=player==='bass'?player:'cello';
+          const bow=(name,midi,strength,delay)=>note(name,midi,d*.95,
+            name===player?.73:strength,delay,name===player);
+          bow(upper,top+subject[pos],.57,0);
+          bow(middle,near(root,middle==='clarinet'?71:65)+answer[pos],.46,.009);
+          bow(lower,near(root,lower==='bass'?46:54)+ground[pos],.54,.005);
+          if(!beat||i===count-1)note('bass',near(root+ground[pos],35),d*.89,.39);
+          if(i===count-1){
+            note('horn',inner+1,d*.9,.40,.013);
+            roll(rising,Math.min(.67,d*.62),.36);
+          }else{
+            note('harp',near(root+ground[pos],64),d*.54,.31,d*.5);
+          }
           return;
         }
         if(cadence){

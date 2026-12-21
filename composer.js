@@ -8,7 +8,9 @@
   const range = (a, b) => a + (b - a) * Math.random();
   const major = [0, 2, 4, 5, 7, 9, 11];
   const minor = [0, 2, 3, 5, 7, 8, 10];
-  const tempi = [84, 116, 68, 120, 52];
+  const CANON=5;
+  const tempi = [84, 116, 68, 120, 52, 64];
+  const isCarol = style => style===3 || style===4;
   // Public-domain themes, in scale degrees. Only the tune is fixed.
   // [degree, duration] uses eighths in 4/4 and sixteenths in 6/8.
   function tune(bars) {
@@ -42,7 +44,7 @@
     [[9,4],[9,2],[11,3],[9,1],[7,2]], [[8,6],[10,6]],
     [[8,3],[5,1],[3,2],[5,3],[4,1],[2,2]], [[1,12]]
   ]);
-  const divisions = style => style === 4 ? 6 : 2;
+  const divisions = style => style===CANON ? 8 : style === 4 ? 6 : 2;
   const letter = 'CDEFGAB';
   const pitchName = (pc, index) => {
     const l = mod(index, 7);
@@ -160,6 +162,7 @@
       this.held = null;
       this.lookahead = .17;
       this.style=this.nextStyle=0;
+      this.canonFifths=2;
       this.requested = false;
     }
 
@@ -179,11 +182,13 @@
       this.movement=new Movement();
       this.tuneStart=0;
       this.chordAt=-1;
-      this.key=tonality(2,this.style===2);
+      this.key=tonality(this.style===CANON?this.canonFifths:2,this.style===2);
       this.inBar=this.measure=0;
       this.solo=null;
       this.lastTouch=-1;
       this.lastSweep=-10;
+      this.pendingSweep=0;
+      this.lastHarpRound=-2;
       this.pivot = null;
       this.ch = harmony(this.key, 0, false);
       this.state = {...this.target, tempo: this.target.tempo};
@@ -240,15 +245,32 @@
     }
     sweep(direction){
       const now=this.ctx.currentTime;
-      if(!this.running || now-this.lastSweep<1.6)return false;
+      if(!this.running || this.closing || now-this.lastSweep<1.6)return false;
       this.lastSweep=now;
-      const chord=this._chordAt(now+.022),run=[];
-      for(let n=50;n<84;n++)if(chord.tones.includes(n%12))run.push(n);
-      if(direction<0)run.reverse();
-      const step=clamp(4/this.state.tempo,.045,.072);
-      run.forEach((midi,i)=>this.orchestra.note('harp',midi,now+.022+i*step,.64,.5+.16*i/run.length));
-      this.accent=.73;
+      this.pendingSweep=direction<0?-1:1;
+      // If the next harmony has already been scheduled, align with it.
+      // Otherwise play now, provided the full run fits before the change.
+      if(this.style!==CANON && !this.held){
+        const at=Math.max(now+.022,this.chordAt);
+        const unit=60/this.state.tempo/this.division;
+        const group=this.style===4?6:4;
+        const ticks=Math.min(mod(-this.inBar,group),this.beats*this.division-this.inBar);
+        const room=this.next+ticks*unit-at;
+        if(room>=.32)this._harpRun(at,room);
+      }
       return true;
+    }
+    _harpRun(time,room,step=clamp(6/this.state.tempo,.055,.095),gain=.41){
+      const direction=this.pendingSweep;
+      this.pendingSweep=0;
+      const run=[];
+      for(let n=56;n<80&&run.length<(direction?4:3);n++)if(this.ch.triad.includes(n%12))run.push(n);
+      if(direction<0)run.reverse();
+      step=Math.min(step,room/4);
+      run.forEach((midi,i)=>{
+        const duration=Math.min(.29,room-i*step);
+        this.orchestra.note('harp',midi,time+i*step,duration,gain*(1-i*.085),{damped:true});
+      });
     }
     modulate() {
       if (!this.pivot) this.requested = true;
@@ -298,14 +320,7 @@
       this.accent = Math.max(this.accent, f);
       this.excitement = Math.min(12, this.excitement + f * f);
       const ch = this._chordAt(now + .012);
-      const pos = 59 + this.target.y * 15;
-      const n = nearest(ch.triad, pos, 58, 77);
       const time = Math.max(now + 0.012, this.tick === 1 ? this.next - beat / this.division : 0);
-      this.orchestra.note('harp', n, time, beat * 0.87, 0.31 + f * 0.39);
-      if (f > 0.46) {
-        const echo = nearest(ch.triad, n + 5 * this.lean, 49, 85, n);
-        this.orchestra.note('harp', echo, time + 0.048, beat * 0.72, 0.23 + f * 0.26);
-      }
       if (f > 0.7) {
         const root = nearest([ch.root], 42, 34, 50);
         this.orchestra.note('timpani', root, time + 0.074, beat * 0.78, 0.21 + f * 0.29);
@@ -332,6 +347,7 @@
         if(moved){this.key=this.pivot;this.pivot=null}
         const score=scoreFinale(this.orchestra,{
           at:this.next,key:this.key,style:this.style,beats:this.beats,
+          canonOffset:(this.measure-this.tuneStart)%2,
           tempo:this.state.tempo,energy:this.state.energy,lead:this.lead,voice:this.voice,ch:this.ch
         });
         this.finale={...score,at:this.next,index:0,moved};
@@ -358,7 +374,7 @@
           this.state.tempo = this.target.tempo = tempi[this.nextStyle];
         }
         const grid = divisions(this.inBar ? this.style : this.nextStyle);
-        // The denser 6/8 grid should not make the controls three times faster.
+        // Keep gesture smoothing independent of the score's subdivision.
         const rate = 2 / grid;
         for (const k of ['x', 'y', 'energy', 'span', 'crisp']) {
           this.state[k] += (this.target[k] - this.state[k]) * (1 - (k === 'energy' ? .45 : .61) ** rate);
@@ -393,7 +409,9 @@
       const {fifths, dark} = this.key;
       if (this.style < 3 && (dark || chance(0.34))) return tonality(fifths, !dark);
       let dir = this.lean;
-      if ((fifths >= 4 && dir > 0) || (fifths <= -4 && dir < 0)) dir *= -1;
+      const [lo,hi]=this.style===CANON?[-5,6]:[-4,4];
+      if(fifths>=hi)dir=-1;
+      if(fifths<=lo)dir=1;
       return tonality(fifths + dir, false);
     }
 
@@ -448,6 +466,8 @@
       if(down&&this.style!==this.nextStyle){
         this.style=this.nextStyle;
         this.movement=new Movement();
+        this.pendingSweep=0;
+        this.lastHarpRound=-2;
         const dark=this.style===2;
         // A simultaneous change of movement must not silently eat a queued
         // modulation. A change of mode already fulfils that request.
@@ -457,9 +477,15 @@
         this.solo=null;
         this.excitement=0;
       }
-      const waltz=this.style===1,night=this.style===2,carol=this.style>=3;
+      const waltz=this.style===1,night=this.style===2,carol=isCarol(this.style),canon=this.style===CANON;
       const grid=this.division, size=this.beats*grid;
       const tuneBar=bar-this.tuneStart;
+      // All desks transpose together at the return of the eight-note bass.
+      if(canon && down && tuneBar%2===0 && !this.pivot && !this.closing &&
+        (this.requested || (tuneBar && tuneBar%8===0 && this.excitement>5))){
+        this.pivot=this._destination();
+        this.requested=false;
+      }
       if (carol && down && !this.pivot && (this.requested ||
         (tuneBar && tuneBar % (this.style === 4 ? silent.length : jingle.length) === 0 && this.excitement > 5))) {
         // Transpose the entire arrangement together. Do not restart the tune.
@@ -486,9 +512,12 @@
       const intensity=clamp(opening?.65*activity:release?.45*activity:
         tension?.32+.42*activity:tutti?.65+.35*activity:activity,0,1);
       this.excitement = clamp(this.excitement * 0.967 ** (2/grid) + Math.max(0, energy + span - 1.13) * 0.96/grid, 0, 12);
-      if (carol ? tick % (size / 2) === 0 : !within) {
+      if (canon ? tick%grid===0 : carol ? tick % (size / 2) === 0 : !within) {
         this.chordAt=time;
-        if (carol) {
+        if(canon){
+          this.ch=harmony(this.key,window.Canon.degrees[tuneBar%2*4+tick/grid],false);
+          this._voiceChord();
+        }else if (carol) {
           this.ch=this._carolHarmony(tuneBar,down,intensity);
         } else {
           this.ch = this._harmonize(down, phase, intensity);
@@ -501,9 +530,17 @@
           if(night&&intensity<.66)this.pattern=[{tick:0,delta:0,length:3.86}];
         }
         const wind = x > (this.lead === 'violin' ? 0.55 : 0.44);
-        this.lead = !wind ? 'violin' : y > 0.48 || x > 0.77 ? 'flute' : 'clarinet';
-        if(!carol&&tension)this.lead='cello';
-        if(release&&!wind)this.lead=carol?'violin':'cello';
+        const player = !wind ? 'violin' : y > 0.48 || x > 0.77 ? 'flute' : 'clarinet';
+        if(canon){
+          // Keep a single player for each bar of the first line, even
+          // when the pointer crosses the centre several times per beat.
+          if(down)this.canonLead=tuneBar<2?'cello':player;
+          this.lead=this.canonLead;
+        }else{
+          this.lead=player;
+          if(!carol&&tension)this.lead='cello';
+          if(release&&!wind)this.lead=carol?'violin':'cello';
+        }
       }
       if(night&&this.lead==='violin')this.lead='cello';
       if(this.solo)this.lead=this.solo.name;
@@ -511,38 +548,42 @@
       const notes = [];
       // Past the neutral point the hand is detached, and every bowed or blown part shortens.
       const detached = this.refined ? clamp((this.state.crisp - 0.35) / 0.65, 0, 1) : 0;
+      const emit=(instrument,midi,length,velocity,delay=0,melody=false,desk)=>{
+        const gain = clamp(velocity * range(0.956, 1.038), 0.15, 0.95);
+        notes.push({instrument, midi, velocity:gain});
+        const meta={melody,bar:down,part:melody?0:1};
+        if(instrument==='violin'&&desk!=null)meta.desk=desk;
+        this.orchestra.note(instrument, midi, time + delay + range(0, canon?.005:.012),
+          clamp(unit * length, canon?.052:.105, 3.8), gain,meta);
+      };
       const sound = (instrument, midi, length, velocity, delay = 0, melody=false) => {
         if(!melody && instrument===this.lead && instrument!=='violin')return;
         if(!melody){
-          if(opening&&!['harp','cello','viola','glock'].includes(instrument))return;
-          if(release&&instrument!=='harp'&&!(instrument==='viola'&&down))return;
+          if(opening&&!['cello','viola','glock'].includes(instrument))return;
+          if(release&&!(instrument==='viola'&&down))return;
           if(tension&&['sleigh','flute','glock','timpani'].includes(instrument))return;
           if(this.solo)velocity*=.64;
           else if(release)velocity*=.78;
         }
-        if(!melody && !['harp','timpani','sleigh','glock'].includes(instrument))length *= 1 - 0.52 * detached;
-        const gain = clamp(velocity * range(0.956, 1.038), 0.15, 0.95);
-        notes.push({instrument, midi, velocity: gain});
-        this.orchestra.note(instrument, midi, time + delay + range(0, 0.012),
-          clamp(unit * length, 0.105, 3.8), gain,{melody,bar:down,part:melody?0:1});
+        if(!melody && !['timpani','sleigh','glock'].includes(instrument))length *= 1 - 0.52 * detached;
+        emit(instrument,midi,length,velocity,delay,melody);
       };
-      if (carol) this._carol(time, tuneBar, intensity, sound, detached);
+      if(canon)window.Canon.play(this,tuneBar,time,intensity,detached,emit);
+      else if (carol) this._carol(time, tuneBar, intensity, sound, detached);
       else this._improvise(time, phase, intensity, arch, changed, sound, detached);
       // Rearticulate the low strings in the build, then spread the
       // harmony into the upper register at the conductor's downbeat.
-      if(tension&&!this.solo&&tick%grid===0){
+      if(!canon&&tension&&!this.solo&&tick%grid===0){
         const root=nearest([ch.root],39,32,46);
         if(!notes.some(n=>n.instrument==='bass'))sound('bass',root,grid*.68,.36+.07*movement.drive);
         if(!notes.some(n=>n.instrument==='horn'))sound('horn',this.voice.horn,grid*.83,.29+.1*tick/size,.016);
       }
-      if(tutti&&!this.solo&&down){
+      if(!canon&&tutti&&!this.solo&&down){
         const upper=nearest(ch.triad,75,69,82,this.voice.lead);
         if(!notes.some(n=>n.instrument==='horn'))sound('horn',this.voice.horn,grid*1.65,.45,.013);
         if(!notes.some(n=>n.instrument==='flute'))sound('flute',upper,grid*.96,.34,.018);
-        if(time-this.lastSweep>.7&&time-this.lastCue>.18){
-          ch.triad.forEach((pc,i)=>sound('harp',nearest([pc],52+i*8,44,77),grid*.88,.34,.028+i*.064));
-        }
       }
+      if(!canon && !this.closing)this._harp(time,unit,tuneBar,intensity);
       if (tick % grid === 0) {
         this._notify(time, ch, {
           bar: bar + 1, beat: 1 + tick / grid, bpm: Math.round(tempo),at:time,
@@ -554,6 +595,39 @@
       }
       this.accent *= 0.43 ** (2/grid);
       if(++this.inBar===size){this.inBar=0;this.measure++}
+    }
+
+    // Reserve the harp for an intentional circle or a gap in the phrase.
+    _harp(time,unit,bar,intensity){
+      const tick=this.inBar, group=this.style===4?6:4;
+      const remaining=Math.min(group-tick%group,this.beats*this.division-tick);
+      const room=unit*remaining;
+      if(this.pendingSweep){
+        if(room>=.32)this._harpRun(time,room);
+        return;
+      }
+      const {section,bars}=this.movement;
+      if(this.style!==3&&section==='tutti'){
+        if(!bars&&!tick&&this._harpSpace(time))this._harpRun(time,room,.085,.24);
+        return;
+      }
+      // Morning: a breath after the opening. Waltz: the second beat.
+      // Jingle Bells: answer held notes between bell strikes.
+      const answer=this.style===4 ? bar%2===1 && (tick===8||tick===10) :
+        this.style===3 ? (bar%8===1||bar%8===7) && tick===5 :
+        this.style===2 ? bar%2===0 && (tick===4||tick===6) :
+        this.style===1 ? bar%2===1 && tick===2 : bar%2===0 && tick===3;
+      if(answer)this._harpAnswer(time,room,intensity,tick===10||tick===6);
+    }
+
+    _harpSpace(time){
+      return !this.solo && time-this.lastSweep>1.6 && time-this.lastTouch>.85 &&
+        time-this.lastCue<2*60/this.state.tempo;
+    }
+    _harpAnswer(time,room,intensity,top=false){
+      if(!this._harpSpace(time))return;
+      const midi=nearest(this.ch.triad,(top?63:55)+this.state.y*5,53,70,this.voice.lead);
+      this.orchestra.note('harp',midi,time+.009,Math.min(.38,room*.72),.19+.075*intensity,{damped:true});
     }
 
     // Keep the low register open. Mid-register voices retain common tones.
@@ -592,7 +666,7 @@
     _carol(time, bar, intensity, sound, detached) {
       const quiet=this.style===4, score=quiet?silent:jingle;
       const m=bar%score.length, tick=this.inBar, step=tick%(quiet?6:4);
-      const {x,y,span}=this.state, ch=this.ch, v=this.voice;
+      const {x,span}=this.state, ch=this.ch, v=this.voice;
       const attack=score[m][tick];
       const closing=m===score.length-1;
       if (attack) {
@@ -640,11 +714,6 @@
           sound('sleigh',step===2?62:60,.19*this.state.tempo/30,
             (tick%2 ? .24 : step===2 ? .37 : .30)+.08*intensity);
         }
-      }
-      if (time-this.lastSweep>.72 && time-this.lastCue>.16 && (quiet ? step%2===0 : step===2 || (step===3 && intensity>.58))) {
-        const lift=quiet && tick>=6 ? 4-step : step;
-        const harp=nearest(ch.tones,50+y*8+lift*(3+span*2),45,80);
-        sound('harp',harp,quiet?3.3:1.36,pad,.012);
       }
     }
 
@@ -719,20 +788,16 @@
           nearest(ch.scale, line + (wind ? -2 : 2), 60, 80, line);
         sound(wind ? 'flute' : 'violin', answer, 0.89, 0.35 + 0.19 * intensity);
       }
-      const flourish = !within || within === 2 || (intensity > 0.47 && within === 1) ||
-        (intensity > 0.64 && within === 3);
       if(waltz && (eighth===2||eighth===4)){
         sound('viola',v.viola,1.08,.41);
         sound('violin',v.upper,1.03,.31,.009);
         sound('horn',v.horn,1.2,.26,.015);
       }
-      if ((night||flourish) && time-this.lastSweep>.7 && time - this.lastCue > 0.15 && !(cadence && eighth >= 6)) {
-        const lift = (eighth < 4 ? within : 3 - within);
-        const note = nearest(ch.tones, 51 + 5 * y + lift * (4 + span * 2), 45, 82);
-        sound('harp', note, 1.72, 0.26 + intensity * 0.16, 0.005);
-      }
     }
   }
   Composer.tempi = Object.freeze(tempi);
+  Composer.CANON=CANON;
+  Composer.isCarol=isCarol;
+  Composer.canonKeys=Array.from({length:12},(_,i)=>tonality(i-5,false)).sort((a,b)=>a.pc-b.pc);
   window.Composer = Composer;
 })();

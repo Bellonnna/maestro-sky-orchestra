@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const env=vm.createContext({window:{},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){}});
-vm.runInContext(readFileSync(new URL('../composer.js',import.meta.url),'utf8'),env);
+for(const file of ['canon.js','composer.js'])
+  vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),env);
 const {Composer}=env.window;
 function concert(style){
   let current;
@@ -31,6 +32,35 @@ function concert(style){
   };
 }
 for(const style of Composer.tempi.keys()){
+  test('style '+style+': sparse harp on ordinary strokes, four notes on a circle',()=>{
+    const ctx={currentTime:0,state:'suspended'}, harp=[];
+    const c=new Composer({note(name,midi,at,d,v){
+      if(name!=='harp')return;
+      assert.ok(c.ch.triad.includes(midi%12));
+      harp.push({midi,v});
+    }},ctx);
+    c.nextStyle=style;c.update({tempo:Composer.tempi[style]});c.start(0);
+    c._notify=()=>{};
+    const unit=60/c.state.tempo/c.division;
+    function step(){
+      c._play(ctx.currentTime,unit);
+      c.tick++;ctx.currentTime+=unit;c.next=ctx.currentTime;
+    }
+    for(let i=0;i<12*c.division;i++){
+      if(i%c.division===0){
+        const before=harp.length;
+        c.cue(.55,1);
+        assert.equal(harp.length,before);
+      }
+      step();
+    }
+    assert.ok(harp.length>0&&harp.length<=6&&harp.every(n=>n.v<.3));
+    harp.length=0;
+    c.sweep(-1);
+    for(let i=0;i<c.division;i++)step();
+    assert.equal(harp.length,4);
+    assert.ok(harp.every((n,i)=>!i||n.midi<harp[i-1].midi));
+  });
   test('style '+style+': dynamics alone do not force a climax',()=>{
     const bar=concert(style);
     assert.equal(bar(true).section,'opening');

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="samples.js"></script>
   <script defer src="orchestra.js"></script>
+  <script defer src="canon.js"></script>
   <script defer src="composer.js"></script>
   <script defer src="three.min.js"></script>
   <script defer src="strings.js"></script>
@@ -60,6 +61,8 @@
             <span>晨光</span><svg class="caret" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg>
           </button>
           <div id="styles" hidden>
+            <div class="suite">古典名作</div>
+            <button data-style="5" aria-pressed="false"><b>卡农</b><small>Canon · 4/4</small></button>
             <div class="suite"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4m10 0-1 4 4 1M4 13l4 1-1 4m10 0-1-4 4-1"/></svg>圣诞特典</div>
             <button data-style="3" aria-pressed="false"><b>铃儿响叮当</b><small>欢快 · 4/4</small></button>
             <button data-style="4" aria-pressed="false"><b>平安夜</b><small>轻柔 · 6/8</small></button>
@@ -79,7 +82,7 @@
           </div>
         </div>
         <button class="round" id="full" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
-        <a class="round" id="github" href="https://github.com/justtobeliev1/maestro-sky-orchestra" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 Maestro 的 GitHub 仓库" title="在 GitHub 查看源码">
+        <a class="round" id="github" href="https://github.com/Bellonnna/maestro-sky-orchestra" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 Maestro 的 GitHub 仓库" title="在 GitHub 查看源码">
           <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
         </a>
       </nav>
@@ -88,6 +91,10 @@
       <div class="eyebrow" aria-hidden="true"><i></i><span>FINE</span><i></i></div>
       <div class="edition">Christmas Concert</div>
       <h1><i></i><span>指尖交响乐</span><i></i></h1>
+      <label class="canon-key">起始调性
+        <select id="canonKey" aria-label="卡农起始调性"></select>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
+      </label>
       <p></p>
       <div class="credits" aria-hidden="true"></div>
     </div>
@@ -159,7 +166,7 @@
         <dt><svg viewBox="0 0 40 32"><path d="M4 22q8-16 16 0t16 0M6 8h4m8 0h4m8 0h4"/></svg>停手延音</dt>
         <dd>开启后，挥出第一拍才起奏。流畅挥动是连奏，短暂停顿是断奏。停住约一拍可延长和弦，再挥就继续。练习期间暂不延音。</dd>
         <dt><svg><use href="#book"/></svg>切换乐章</dt>
-        <dd>点右上角曲名，下个小节换曲。圣诞特典保留熟悉的旋律，配器随你而变。《平安夜》每小节挥两大拍。</dd>
+        <dd>点右上角曲名，下个小节换曲。《卡农》起奏前可选调，三把小提琴每隔两小节依次加入。演奏中按 M 或点「转调」，下一轮低音开始时一起换调。《平安夜》每小节挥两大拍。</dd>
       </dl>
       <p class="shortcuts"><kbd>空格</kbd> 暂停 / 继续 <kbd>M</kbd> 转调 <kbd>F</kbd> 全屏 <kbd>V</kbd> 延音</p>
     </dialog>

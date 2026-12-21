@@ -24,24 +24,21 @@
   function cue(orchestra, {section, at, tones, energy = .5, direction = 1}) {
     const e = cap(energy);
     const hit = (name, midi, offset, length, strength) =>
-      orchestra.note(name, midi, at + offset, length, strength, {melody:false, bar:false, part:1});
+      orchestra.note(name, midi, at + offset, length, strength, {melody:false, bar:false, part:1,damped:name==='harp'});
     if (section === 2) {
       const run = [];
-      for (let n=50; n<=85; n++) if (tones.includes(n % 12)) run.push(n);
+      for (let n=56; n<80 && run.length<4; n++) if (tones.includes(n % 12)) run.push(n);
       if (direction < 0) run.reverse();
       run.forEach((n,i) => {
         const t = i / (run.length - 1);
-        hit('harp', n, .5 * t, .58, .38 + .17*e + .17*t);
+        hit('harp', n, .28 * t, .31, (.36 + .14*e)*(1-.24*t));
       });
     } else if (section === 1) {
       hit('horn', pitch(tones[0], 50), 0, .51, .32 + .52*e);
       hit('violin', pitch(tones[2], 64), .009, .29, .21 + .4*e);
-      hit('harp', pitch(tones[1], 61), 0, .49, .31 + .26*e);
       if (e > .55) hit('timpani', pitch(tones[0], 35), 0, .57, .18 + .34*e);
     } else {
       hit('bass', pitch(tones[0], 34), 0, .32, .36 + .25*e);
-      hit('harp', pitch(tones[0], 59), 0, .49, .48 + .2*e);
-      hit('harp', pitch(tones[2], 64), .037, .39, .37 + .13*e);
       hit('glock', pitch(tones[1], 75), .003, .43, .35 + .2*e);
     }
   }

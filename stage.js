@@ -372,8 +372,9 @@
         let last=null,next=null;
         for(const n of events){
           if(n.name!==a.kind)continue;
-          if(n.desk!=null&&n.desk%(this.compact?2:4)!==a.index)continue;
-          if(n.name==='violin'&&!this.compact&&n.part===1&&a.index!==2)continue;
+          if(n.name==='violin'){
+            if(!this.compact && (n.desk!=null?a.index!==n.desk:n.part===1&&a.index!==2))continue;
+          }else if(n.desk!=null&&n.desk%(this.compact?2:4)!==a.index)continue;
           if(n.at<=audioTime){if(!last||last.at<=n.at)last=n}
           else if(!next||n.at<next.at)next=n;
         }

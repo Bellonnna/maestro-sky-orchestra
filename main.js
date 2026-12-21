@@ -31,8 +31,17 @@
   const suggestions=new Suggestions();
   const sections={opening:'序幕',develop:'展开',tension:'暗涌',tutti:'高潮',release:'余韵'};
   const curtain=lights.curtain=new Curtain(reduced);
-  const styles=['晨光','流金','月影','铃儿响叮当','平安夜'],tempi=Composer.tempi;
-  let selected=new Date().getMonth()===11?3:0,styleNow=selected,serial=0,drum=0,audioTime=0,pluck=null;
+  const styles=['晨光','流金','月影','铃儿响叮当','平安夜','卡农'],tempi=Composer.tempi;
+  const {CANON,isCarol,canonKeys}=Composer;
+  const canonKey=$('#canonKey');
+  for(const key of canonKeys)canonKey.add(new Option(key.name,key.fifths,false,key.fifths===2));
+  const canonTonic=()=>canonKey.selectedOptions[0].text.split(' ')[0];
+  canonKey.onchange=()=>{
+    $('#tonic').textContent=canonTonic();
+    if(composer)composer.canonFifths=Number(canonKey.value);
+  };
+  let selected=location.hash==='#canon'?CANON:new Date().getMonth()===11?3:0;
+  let styleNow=selected,serial=0,drum=0,audioTime=0,pluck=null;
   // armed: waiting for the opening downbeat. held: fermata. stir: last sign of motion.
   let refined=false,armed=false,held=false,heldAt=0,stir=-10,crisp=.35,texture=.35,frame=.016;
   function intro(){
@@ -43,20 +52,23 @@
       return;
     }
     const paused=ui.dataset.mode==='paused';
-    $('h1 span').textContent=paused?'演奏已暂停':styleNow>=3?'圣诞音乐会':'指尖交响乐';
+    $('h1 span').textContent=paused?'演奏已暂停':isCarol(styleNow)?'圣诞音乐会':styleNow===CANON?'卡农':'指尖交响乐';
     $('.intro p').textContent=paused?'继续指挥，随上一拍演奏':'';
     $('.intro .credits').textContent='';
   }
   function changeStyle(index){
     suggestions.reset();
     styleNow=index;
-    ui.dataset.sky=index>=3?2:index;
-    lights.night=index>=2;
-    ui.toggleAttribute('data-winter',index>=3);
+    const sky=index===CANON?0:index;
+    ui.dataset.sky=isCarol(index)?2:sky;
+    lights.night=sky>=2;
+    ui.toggleAttribute('data-winter',isCarol(index));
+    ui.toggleAttribute('data-canon',index===CANON);
+    $('.edition').textContent=index===CANON?'Johann Pachelbel':'Christmas Concert';
     intro();
     intervals=[];pointer.tempo=tempi[index];pointer.lastCue=-10;
     composer?.update({tempo:tempi[index]});
-    if(stage)stage.sky.style=index;
+    if(stage)stage.sky.style=sky;
     meterFor(index);
   }
   function meterFor(index){
@@ -110,6 +122,7 @@
       notes.push(n);
     };
     composer=new Composer(orchestra,ctx,showBeat);
+    composer.canonFifths=Number(canonKey.value);
     composer.nextStyle=selected;
     composer.refined=refined;
     if(stage?.software)composer.lookahead=.21;
@@ -136,7 +149,7 @@
     $('#modulate').disabled=true;$('#modulate').setAttribute('aria-busy','false');
     $('#coach').hidden=false;
     $('#tonic').textContent='D';$('#mode').textContent='大调';$('#bpm').textContent='80';
-    lights.lesson=rehearsal=new Rehearsal(ctx,orchestra,selected>=3,clearGesture,showBeat,finishRehearsal);
+    lights.lesson=rehearsal=new Rehearsal(ctx,orchestra,isCarol(selected),clearGesture,showBeat,finishRehearsal);
   }
   function finishRehearsal(at){
     const skipped=at==null;
@@ -326,8 +339,10 @@
     level+=(target-level)*(1-Math.exp(-dt*4.8));
     const follow=intervals.length&&t-pointer.lastCue<2.2;
     const home=tempi[styleNow];
-    let tempo=follow?pointer.tempo:home+active*(pointer.speed*21-10);
-    tempo=clamp(tempo,styleNow===3?84:46,styleNow===4?84:150);
+    // Broad gestures can shape Canon's dynamics without rushing the variations.
+    const drift=active*(pointer.speed*21-10)*(styleNow===CANON?.5:1);
+    let tempo=follow?pointer.tempo:home+drift;
+    tempo=clamp(tempo,styleNow===3?84:46,styleNow===4?84:styleNow===CANON?90:150);
     crisp+=(texture-crisp)*(1-Math.exp(-dt*6));
     if(!composer.closing)composer.update({x:pointer.x,y:pointer.y,span:span+.18*(1-active),energy:level,tempo,crisp});
     // A hand at rest for more than a beat holds the chord until it moves again.
@@ -392,7 +407,7 @@
         ui.dataset.mode='idle';selectStyle(selected);
         Object.assign(pointer,{x:.38,y:.52});
       }
-      if(practice||(!coached()&&!rehearsal&&!composer.running&&!pending)){
+      if(practice||(selected!==CANON&&!coached()&&!rehearsal&&!composer.running&&!pending)){
         rehearse();
       }else if(!composer.running&&!rehearsal){
         orchestra.setExpression(expression=level=.39);
@@ -426,14 +441,15 @@
     notes=[];clearScore();
     Object.assign(pointer,{x:.38,y:.52});clearGesture();renderLevel(level=.36);
     changeStyle(selected);
-    showBeat({bar:1,beat:1,key:selected===2?'B 小调':'D 大调',bpm:tempi[selected],lead:'violin',chord:'D'});
+    const key=selected===CANON?canonKey.selectedOptions[0].text:selected===2?'B 小调':'D 大调';
+    showBeat({bar:1,beat:1,key,bpm:tempi[selected],lead:'violin',chord:key.split(' ')[0]});
     setMode('idle');
   }
   function modulate(){
     if(pending||rehearsal||composer?.closing)return;
     pending=true;$('#modulate').setAttribute('aria-busy','true');
     if(!playing())start();else composer.modulate();
-    message('将在乐句交接时转调');
+    message(styleNow===CANON?'下一轮低音起拍时转调':'将在乐句交接时转调');
   }
   surface.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
@@ -499,14 +515,14 @@
     options.forEach(o=>o.setAttribute('aria-pressed',String(Number(o.dataset.style)===index)));
     if(composer)composer.nextStyle=index;
     if(rehearsal){
-      changeStyle(index);meterFor(0);rehearsal.winter=index>=3;
+      changeStyle(index);meterFor(0);rehearsal.winter=isCarol(index);
       return;
     }
     if(held){release();stir=now()}
     if(!composer?.running){
       changeStyle(index);
       $('#mode').textContent=index===2?'小调':'大调';
-      $('#tonic').textContent=index===2?'B':'D';
+      $('#tonic').textContent=index===CANON?canonTonic():index===2?'B':'D';
       $('#bpm').textContent=tempi[index];
       if(stage)stage.invalidated=true;
     }else if(styleNow!==selected)message('下一小节 · '+styles[index]);
@@ -560,7 +576,7 @@
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){showVolume(false);menu(false)}
-    if(help.open||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+    if(help.open||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target===canonKey||e.target.tagName==='INPUT')return;
     // Without a pointer, the space bar gives the opening downbeat.
     if(e.code==='Space'){
       if(e.target.closest('#coach button'))return;
